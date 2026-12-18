@@ -25,4 +25,4 @@ jobs:
           playwright install chromium --with-deps
 
       - name: Visit Streamlit apps
-        run: python keepalive.py
+        run: python -u keepalive.py
