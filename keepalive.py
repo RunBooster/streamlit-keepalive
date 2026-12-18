@@ -18,30 +18,34 @@ async def visit_app(browser, url):
     page = await browser.new_page()
 
     try:
-        # Ouverture rapide de la page
-        await page.goto(
+        response = await page.goto(
             url,
             wait_until="domcontentloaded",
-            timeout=30000
+            timeout=60000
         )
 
-        # Vérification du bouton de réveil
+        status = response.status if response else "Inconnu"
+
+        print(f"Réponse HTTP : {status}", flush=True)
+
+        # Détection d'une éventuelle page de réveil
         wake_button = page.get_by_role(
             "button",
             name="Yes, get this app back up!"
         )
 
-        if await wake_button.is_visible(timeout=3000):
+        if await wake_button.count() > 0 and await wake_button.is_visible():
             print("Réveil de l'application...", flush=True)
             await wake_button.click()
+            await page.wait_for_timeout(15000)
 
-        # Vérification du chargement Streamlit
-        await page.wait_for_selector(
-            '[data-testid="stAppViewContainer"]',
-            timeout=45000
-        )
+        else:
+            # Laisser le temps au navigateur de charger l'application
+            await page.wait_for_timeout(10000)
 
-        print(f"OK : {url}", flush=True)
+        print(f"Titre de la page : {await page.title()}", flush=True)
+        print(f"Visite terminée : {url}", flush=True)
+
         return True
 
     except Exception as e:
@@ -65,9 +69,10 @@ async def main():
         await browser.close()
 
     print("\n========== BILAN ==========", flush=True)
-    print(f"Applications opérationnelles : {sum(results)}/{len(results)}", flush=True)
+    print(f"Visites réussies : {sum(results)}/{len(results)}", flush=True)
     print("===========================", flush=True)
 
 
 asyncio.run(main())
+
 
